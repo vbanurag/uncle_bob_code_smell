@@ -1,0 +1,29 @@
+.claude-plugin/plugin.json
+  s_3e7181676b93a3::t_5b5930de6bb07d 3
+README.md
+  s_3e7181676b93a3::t_963edbd4966f9d 11-18,112,131-132,139-143,167,173-182,201
+skills/uncle-bob/references/principles.md
+  s_3e7181676b93a3::t_d2fef9f822ac81 91
+skills/uncle-bob/scripts/dashboard.html
+  s_3e7181676b93a3::t_7ea236bf10a2d3 440-441
+skills/uncle-bob/scripts/metrics.py
+  s_3e7181676b93a3::t_37b938e1d4e4ae 10,14,140-141,144,153,159,163,236,281-289
+skills/uncle-bob/scripts/report.py
+  s_3e7181676b93a3::t_90b99d2a3f51ce 3-4,101,153-158,167,221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "875b4252ae556ef27a34607c6c62aebfed92dd1f",
+  "prompts": {},
+  "sessions": {
+    "s_3e7181676b93a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9341edec-48fb-4e98-beef-b1207ff30f91",
+        "model": "unknown"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}

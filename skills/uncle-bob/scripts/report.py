@@ -3,6 +3,7 @@
 usage: python3 report.py <repo> [--src app] [--judged judged.json] [--open] [--no-history] [--commit-date]
        (--commit-date: record the scan under HEAD's commit date, to backfill history from old tags)
        python3 report.py --hub [--open]      rebuild + open the all-projects dashboard
+       python3 report.py --band <repo>       one-line JSON for the prompt band (reads the last scan)
        python3 report.py --selftest
 writes <repo>/.uncle-bob/{latest.json, history.jsonl, report.html} and the portfolio
 hub ~/.uncle-bob/{projects.json, index.html} (override with UB_HOME).
@@ -177,6 +178,27 @@ def run(root: Path, src: str | None, judged_path: str | None, history_on: bool, 
     return out, entry, areas, build_hub()
 
 
+def band(root: Path) -> dict:
+    """Compact figures for the prompt band: reads the last scan only, never rescans."""
+    root = root.resolve()
+    tracked = subprocess.run(["git", "ls-files", "*.py"], cwd=root, capture_output=True, text=True).stdout
+    base = {"project": root.name, "python": bool(tracked.strip()), "scanned": False,
+            "hub": str(hub_home() / "index.html")}
+    b = bundle(root, {"name": root.name, "slot": 0})
+    if b is None:
+        return base
+    hist, prev = b["history"][-12:], (b["history"][-2] if len(b["history"]) > 1 else None)
+    dp, cc = b["totals"]["dp"], b["totals"]["cc"]
+    head = git_sha(root)
+    return {**base, "scanned": True, "dp": dp, "cc": cc,
+            "dp_delta": round(dp - prev["dp"], 1) if prev else None,
+            "cc_delta": round(cc - prev["cc"], 1) if prev else None,
+            "areas": [{k: a[k] for k in ("id", "tag", "title", "score")} for a in b["areas"][:3]],
+            "n_areas": len(b["areas"]), "when": b["meta"]["when"], "sha": b["meta"]["sha"],
+            "stale": head not in ("-", b["meta"]["sha"]), "report": str(root / ".uncle-bob" / "report.html"),
+            "trend_dp": [h["dp"] for h in hist], "trend_cc": [h["cc"] for h in hist]}
+
+
 def open_file(path: Path):
     subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
 
@@ -203,6 +225,10 @@ def selftest():
         assert "<script" not in blob and "http" not in html.replace("http://www.w3.org/2000/svg", "")
         single = json.loads((out / "report.html").read_text().split('type="application/json">', 1)[1].split("</script>", 1)[0])
         assert len(single["projects"]) == 1 and single["focus"] == str(root.resolve())
+        bd = band(root)
+        assert bd["scanned"] and bd["n_areas"] == len(areas) and bd["areas"][0]["id"] == areas[0]["id"]
+        assert bd["dp_delta"] == 0.0 and len(bd["trend_dp"]) == 2
+        assert band(Path(d))["scanned"] is False
     print("selftest ok")
 
 
@@ -210,6 +236,9 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if "--selftest" in args:
         selftest()
+        sys.exit()
+    if "--band" in args:
+        print(json.dumps(band(Path(args[args.index("--band") + 1]))))
         sys.exit()
     if "--hub" in args:
         hub = build_hub()

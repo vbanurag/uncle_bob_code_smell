@@ -125,6 +125,23 @@ a bar and marks the measured one with a ring.
 The full rulebook, with every principle, smell and tag used in findings, is in
 [`skills/uncle-bob/references/principles.md`](skills/uncle-bob/references/principles.md).
 
+## Prompt band
+
+Like Claude Journal, the plugin adds a band above the Claude Code prompt for the repo you are in:
+
+```
+{✓} uncle-bob · shop · stale                Open  Portfolio  Rescan  Improve  Details  Minimize
+Design 7.6 ! ▲0.3 │ Clean 8.5 ✓ │ 10 areas │ worst [ADP] Break package import cycles 4.4 │ ▆▆▇
+```
+
+- Scores carry a status icon (✓ healthy, ! watch, ✕ rot) and the change since the last scan.
+- **stale** means the code moved past the commit that was scanned.
+- **Improve** runs `/uncle-bob:improve` on the worst area; **Rescan** runs `/uncle-bob:scan`.
+- **Details** adds columns for both scores, the last scan and the top three areas.
+- The band reads the last scan only (about 50 ms) and refreshes after every turn. It never
+  rescans by itself. It stays hidden outside Python repos you have not scanned.
+- On the desktop and IDE apps, the trend is drawn as two lines (Martin design, Clean Code).
+
 ## Dashboard
 
 A single self-contained HTML file: no CDN, no network calls, light and dark themes, a hover
@@ -166,6 +183,7 @@ Set `UB_HOME` to move the portfolio folder.
 ```bash
 python3 skills/uncle-bob/scripts/report.py /path/to/repo --src app --open   # scan + dashboard
 python3 skills/uncle-bob/scripts/report.py --hub --open                      # portfolio only
+python3 skills/uncle-bob/scripts/report.py --band /path/to/repo              # the band's JSON
 python3 skills/uncle-bob/scripts/report.py /path/to/repo --src app --commit-date  # date the scan by HEAD's commit
 python3 skills/uncle-bob/scripts/metrics.py /path/to/repo --src app --json  # raw metrics
 python3 skills/uncle-bob/scripts/metrics.py --selftest
@@ -194,7 +212,8 @@ done
 ## Layout
 
 ```
-.claude-plugin/          plugin.json, marketplace.json
+.claude-plugin/          plugin.json, marketplace.json, icon.png
+hooks/band/              the prompt band (register.tsx), its types and tests
 commands/                scan, improve, review, report, dashboard
 skills/uncle-bob/
   SKILL.md               persona, modes, lazy-lead filter, output formats

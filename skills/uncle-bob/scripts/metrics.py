@@ -253,6 +253,7 @@ def analyze(root: Path, src: str | None = None) -> dict:
         "fn_hist": [{"bin": lbl, "count": sum(lo <= f["lines"] <= hi for f in fns)} for lbl, lo, hi in
                     (("1-5", 0, 5), ("6-10", 6, 10), ("11-20", 11, 20), ("21-40", 21, 40),
                      ("41-80", 41, 80), ("81-160", 81, 160), ("160+", 161, 10**9))],
+        "edges": sorted([s, t] for s, t in all_edges),
         "cycles": cycles, "cycle_breakers": cycle_breakers[:15], "sdp_violations": sdp_bad[:30],
         "swallowed_errors": swallow, "swallowed_at": swallow_at[:20],
         "commented_code_lines": cc_lines, "lazy_internal_imports": lazy_imports,

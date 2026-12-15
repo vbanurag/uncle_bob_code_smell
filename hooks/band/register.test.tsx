@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { delta, lines, spark, status } from './register'
+import { add, cmdOf, delta, fmtTok, isUncleBob, lines, spark, status, sum } from './register'
 
 const SCANNED = {
   project: 'shop',
@@ -22,7 +22,9 @@ const SCANNED = {
   report: '/tmp/shop/.uncle-bob/report.html',
   trend_dp: [7.0, 7.3, 7.6],
   trend_cc: [8.4, 8.5, 8.5],
+  tokens: { repo: 407838, outline: 29042, symbols: 1695, calls: 2623, saved: 123400, queries: 12, runs: 3, runs_total: 85000, last: { cmd: '/uncle-bob:scan', output: 4000, total: 41000 } },
 }
+const SESSION = { input: 1200, output: 34000, cache_read: 900000, cache_write: 60000 }
 
 const BAND = {
   plugin: 'uncle-bob',
@@ -32,7 +34,7 @@ const BAND = {
 } as const
 
 const seed = (value: object | null, extra: Record<string, boolean> = {}) => (_: unknown, e: { key: string }) => ({
-  value: { value: e.key === 'band' ? value : (extra[e.key] ?? false), version: 1 },
+  value: { value: e.key === 'band' ? value : e.key === 'session' ? SESSION : (extra[e.key] ?? false), version: 1 },
 })
 
 test('helpers', () => {
@@ -48,6 +50,14 @@ test('helpers', () => {
   expect(svg.match(/<polyline/g)?.length).toBe(2)
   expect(lines([7], [8])).toContain('<circle')
   expect(lines([], [])).not.toContain('<polyline')
+  const u = add({ input: 1, output: 2, cache_read: 3, cache_write: 4 }, { input_tokens: 10, output_tokens: 20, cache_read_input_tokens: 30, cache_creation_input_tokens: 40 })
+  expect(sum(u)).toBe(110)
+  expect(fmtTok(995200)).toBe('995k')
+  expect(fmtTok(1_250_000)).toBe('1.3M')
+  expect(fmtTok(4200)).toBe('4.2k')
+  expect(isUncleBob('/uncle-bob:scan app')).toBe(true)
+  expect(isUncleBob('fix the login bug')).toBe(false)
+  expect(cmdOf('  /uncle-bob:improve cycles\nmore')).toBe('/uncle-bob:improve cycles')
 })
 
 test('scanned: scores, worst area, stale flag, and the bands beneath stay', async ($, on) => {
@@ -66,6 +76,8 @@ test('scanned: scores, worst area, stale flag, and the bands beneath stay', asyn
     expect(await ui.find({ type: 'Button', text: /^Improve$/ })).toBeTruthy()
     expect(await ui.find({ type: 'Button', text: /^Rescan$/ })).toBeTruthy()
     expect(await ui.find({ type: 'Text', text: /journal band/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /995k/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Text', text: /graph saved ≈123k/ })).toBeTruthy()
     expect(Boolean(await ui.find({ type: 'Svg' }))).toBe(surface !== 'terminal')
     await ui.unmount()
   }
@@ -77,6 +89,8 @@ test('details: three columns and the top areas', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /Martin design/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /code changed since/ })).toBeTruthy()
   expect(await ui.find({ type: 'Text', text: /Split oversized modules/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /uncle-bob 85k \(last 41k\)/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /1695 symbols · outline 29k of 408k/ })).toBeTruthy()
   expect(await ui.find({ type: 'Button', text: /^Less$/ })).toBeTruthy()
   await ui.unmount()
 })

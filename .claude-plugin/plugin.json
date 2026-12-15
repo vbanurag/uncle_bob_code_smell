@@ -1,6 +1,6 @@
 {
   "name": "uncle-bob",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Lazy senior tech lead that reviews, criticizes, fixes and scores code, with a dashboard, improvement areas and /uncle-bob:improve commands, against Robert C. Martin's Design Principles and Design Patterns (SOLID + package principles) and Clean Code.",
   "author": {
     "name": "anurag sharma"

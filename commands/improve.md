@@ -5,12 +5,17 @@ allowed-tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
 Use the `uncle-bob` skill (fix mode). Arguments: `$ARGUMENTS`.
+Scripts: `${CLAUDE_PLUGIN_ROOT}/skills/uncle-bob/scripts/` (if missing:
+`find ~/.claude -path '*uncle-bob/scripts/graph.py' | head -1`).
 
 1. Load `.uncle-bob/latest.json` (none, or its `meta.sha` ≠ HEAD → run `/uncle-bob:scan`'s steps 1–2 first).
 2. Pick the area: the one named; else the area with the best payoff/cost (low score AND small, local
    fixes — usually `cycles` breakers or `errors` before `big-files`). If a path was given, only
    touch evidence under it.
-3. Plan before editing. For each evidence item apply the lazy-lead filter from the skill
+3. Plan from the graph, not from whole files: `python3 -I <scripts>/graph.py . context <area>`
+   (signatures, line ranges, caller counts), then `show <symbol>` only for what you will change and
+   `callers <symbol>` before touching a signature. Use the Read tool only with offset/limit on lines you edit.
+   Plan before editing. For each evidence item apply the lazy-lead filter from the skill
    (names a rot symptom, change is expected there, fix smaller than the pain). Show the plan as
    `[tag] location — fix (size) | leave it: why`. Per area, the standard fix:
    - **cycles**: invert the listed edge — move the shared type/enum down to the lower package
@@ -33,4 +38,4 @@ Use the `uncle-bob` skill (fix mode). Arguments: `$ARGUMENTS`.
    Red → fix or revert that item; never leave it red.
 6. Rescan (`report.py . --src <pkg> --judged .uncle-bob/judged.json`, recorded in history) and reply
    with: per item fixed / skipped (why), the area score before → after, both totals before → after,
-   and the next `/uncle-bob:improve <area>` worth running. Don't commit unless asked.
+   and the next `/uncle-bob:improve <area>` worth running, plus the graph savings line from your queries. Don't commit unless asked.

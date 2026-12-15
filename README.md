@@ -23,6 +23,7 @@ release tags with <code>--commit-date</code>. Measured scores only, no judged ad
 /uncle-bob:improve     → fix the worst area, run your tests, rescan, show the delta
 /uncle-bob:review      → criticize the current diff
 /uncle-bob:dashboard   → every scanned project in one portfolio
+/uncle-bob:graph       → query the code graph (outline, callers, show) instead of reading files
 ```
 
 ## Install
@@ -48,6 +49,7 @@ To use only the skill without the plugin's commands, copy `skills/uncle-bob/` to
 | `/uncle-bob:review [target] [--fix]` | Reviews uncommitted changes (or a commit, branch or path): a verdict, up to 10 findings worst first, and a "leave it" list. `--fix` applies the findings. | Only with `--fix` |
 | `/uncle-bob:report` | Reopens the last dashboard without rescanning and warns if the code has changed since. | No |
 | `/uncle-bob:dashboard` | Rebuilds and opens the portfolio of every project you have scanned. | No |
+| `/uncle-bob:graph <query>` | Queries the AST code graph: `outline`, `show`, `callers`, `callees`, `deps`, `find`, `context`, `stats`. Prints the tokens saved. | No |
 
 The skill also triggers on plain requests: "is this SOLID?", "criticize my change",
 "suggest a better design for this", "score this repo on clean code".
@@ -70,6 +72,53 @@ The skill also triggers on plain requests: "is this SOLID?", "criticize my chang
 | `errors` | CC-E1 | Handle narrowly, or log and re-raise. Never silently pass. |
 | `comments` | CC-C1 | Delete commented-out code. |
 | `tests` | CC-T1 | Add fast, repeatable tests for the touched code. |
+
+## Code graph: fewer tokens
+
+Reading whole files is the expensive part of a code review. Every scan builds an **AST code graph**
+(`.uncle-bob/graph.json`) of modules, classes, functions and methods, with call, import and
+inheritance edges. Claude queries it instead of opening files, and only reads the exact lines it
+is about to change.
+
+| Query | Returns |
+|---|---|
+| `outline <file \| module>` | Signatures, line ranges and caller counts, no bodies |
+| `show <symbol>` | One symbol's source, numbered (`Class.method`, a name, an id or `file.py:line`) |
+| `callers` / `callees <symbol>` | Who calls it / what it calls, with call sites |
+| `deps <package>` | Imports in and out of a package, with the import lines |
+| `context <area>` | Plan pack for an improvement area: signatures + caller counts for every location |
+| `find <text>` / `stats` | Symbol search / graph size and token totals |
+
+On a 32k-line Python service:
+
+| | Tokens (≈ chars/4) |
+|---|---|
+| Read every source file | ≈ 408k |
+| Outline of every file | ≈ 29k (14× less) |
+| `outline` of one 1,150-line service file | ≈ 1.4k vs 12.5k (88% saved) |
+| `show` one method | ≈ 150 vs 12.5k (98% saved) |
+| `context big-files` (12 files) | ≈ 500 vs 187k (99% saved) |
+
+The graph builds in under a second, rebuilds itself when files are added or changed (a stat
+check, no reparse), and every query ends with its token line, for example
+`── ≈ 148 tok shown · reading 1 file(s) whole ≈ 12,534 tok · saved ≈ 12,386 (98%)`.
+Calls are resolved statically (same module, imports, `self.`/`cls.`); dynamic calls such as
+`getattr` or callbacks are not traced.
+
+## Token usage
+
+Two kinds of numbers, kept apart:
+
+- **Saved by the graph** (estimate, chars/4): every query logs tokens shown vs. the whole files
+  it replaced, in `.uncle-bob/tokens.jsonl`.
+- **Spent by Claude** (real API counts): the prompt band records each `/uncle-bob` run's input,
+  output and cache tokens, including subagents that finish during the run, in
+  `.uncle-bob/usage.jsonl`.
+
+The dashboard's **Code graph & tokens** section charts both, and the prompt band shows this
+session's tokens, the uncle-bob total and the graph savings.
+
+![Code graph and token section: graph size, whole-source vs outline tokens, per-query savings, package dependency graph](docs/images/graph-tokens.png)
 
 ## The lazy-lead filter
 
@@ -131,13 +180,14 @@ Like Claude Journal, the plugin adds a band above the Claude Code prompt for the
 
 ```
 {✓} uncle-bob · shop · stale                Open  Portfolio  Rescan  Improve  Details  Minimize
-Design 7.6 ! ▲0.3 │ Clean 8.5 ✓ │ 10 areas │ worst [ADP] Break package import cycles 4.4 │ ▆▆▇
+Design 7.6 ! ▲0.3 │ Clean 8.5 ✓ │ 10 areas │ worst [ADP] Break package import cycles 4.4 │ ▆▆▇ │ 995k tok session · graph saved ≈123k
 ```
 
 - Scores carry a status icon (✓ healthy, ! watch, ✕ rot) and the change since the last scan.
 - **stale** means the code moved past the commit that was scanned.
 - **Improve** runs `/uncle-bob:improve` on the worst area; **Rescan** runs `/uncle-bob:scan`.
-- **Details** adds columns for both scores, the last scan and the top three areas.
+- **Details** adds columns for both scores, session tokens (with the uncle-bob share and the last
+  run), the code graph's savings, the last scan and the top three areas.
 - The band reads the last scan only (about 50 ms) and refreshes after every turn. It never
   rescans by itself. It stays hidden outside Python repos you have not scanned.
 - On the desktop and IDE apps, the trend is drawn as two lines (Martin design, Clean Code).
@@ -172,6 +222,9 @@ Everything stays on your machine.
 | `<repo>/.uncle-bob/judged.json` | Claude's adjustments and summary |
 | `<repo>/.uncle-bob/history.jsonl` | One line per recorded scan |
 | `<repo>/.uncle-bob/report.html` | Project dashboard |
+| `<repo>/.uncle-bob/graph.json` | AST code graph |
+| `<repo>/.uncle-bob/tokens.jsonl` | Graph queries: tokens shown vs whole files |
+| `<repo>/.uncle-bob/usage.jsonl` | Real API tokens per uncle-bob run |
 | `~/.uncle-bob/projects.json` | Registry of scanned repos |
 | `~/.uncle-bob/index.html` | Portfolio dashboard |
 
@@ -184,6 +237,8 @@ Set `UB_HOME` to move the portfolio folder.
 python3 skills/uncle-bob/scripts/report.py /path/to/repo --src app --open   # scan + dashboard
 python3 skills/uncle-bob/scripts/report.py --hub --open                      # portfolio only
 python3 skills/uncle-bob/scripts/report.py --band /path/to/repo              # the band's JSON
+python3 skills/uncle-bob/scripts/graph.py /path/to/repo outline app/models.py  # any graph query
+python3 skills/uncle-bob/scripts/graph.py --selftest
 python3 skills/uncle-bob/scripts/report.py /path/to/repo --src app --commit-date  # date the scan by HEAD's commit
 python3 skills/uncle-bob/scripts/metrics.py /path/to/repo --src app --json  # raw metrics
 python3 skills/uncle-bob/scripts/metrics.py --selftest
@@ -214,11 +269,11 @@ done
 ```
 .claude-plugin/          plugin.json, marketplace.json, icon.png
 hooks/band/              the prompt band (register.tsx), its types and tests
-commands/                scan, improve, review, report, dashboard
+commands/                scan, improve, review, report, dashboard, graph
 skills/uncle-bob/
   SKILL.md               persona, modes, lazy-lead filter, output formats
   references/            principles.md (the rulebook)
-  scripts/               metrics.py, report.py, dashboard.html
+  scripts/               metrics.py, graph.py, report.py, dashboard.html
 docs/images/             README screenshots
 ```
 

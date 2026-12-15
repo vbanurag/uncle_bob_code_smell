@@ -4,6 +4,7 @@ usage: python3 report.py <repo> [--src app] [--judged judged.json] [--open] [--n
        (--commit-date: record the scan under HEAD's commit date, to backfill history from old tags)
        python3 report.py --hub [--open]      rebuild + open the all-projects dashboard
        python3 report.py --band <repo>       one-line JSON for the prompt band (reads the last scan)
+       python3 report.py --record-usage <repo> '<json>'   append one run's real token usage (the band calls this)
        python3 report.py --selftest
 writes <repo>/.uncle-bob/{latest.json, history.jsonl, report.html} and the portfolio
 hub ~/.uncle-bob/{projects.json, index.html} (override with UB_HOME).
@@ -23,6 +24,9 @@ from pathlib import Path
 _spec = importlib.util.spec_from_file_location("ub_metrics", Path(__file__).with_name("metrics.py"))
 metrics = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(metrics)
+_gspec = importlib.util.spec_from_file_location("ub_graph", Path(__file__).with_name("graph.py"))
+graph = importlib.util.module_from_spec(_gspec)
+_gspec.loader.exec_module(graph)
 
 # area id -> (rule key in scores, tag, title, rot symptom it causes)
 AREAS = {
@@ -113,6 +117,32 @@ def register(root: Path) -> dict:
     return reg
 
 
+def _jsonl(path: Path) -> list:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
+
+
+def tokens(root: Path) -> dict:
+    """Token economy: graph size vs whole-file reads, query savings, and Claude's real usage on uncle-bob runs."""
+    out = root / ".uncle-bob"
+    latest = json.loads((out / "latest.json").read_text()) if (out / "latest.json").exists() else {}
+    runs = _jsonl(out / "usage.jsonl")
+    total_run = lambda r: r["input"] + r["output"] + r["cache_read"] + r["cache_write"]  # noqa: E731
+    return {"graph": latest.get("graph"), "ledger": graph.ledger(root), "runs": runs[-20:],
+            "runs_total": sum(total_run(r) for r in runs), "runs_count": len(runs),
+            "runs_output": sum(r["output"] for r in runs)}
+
+
+def record_usage(root: Path, usage: dict) -> None:
+    """Called by the prompt band after an uncle-bob turn: real tokens from the API, per run."""
+    keep = {k: int(usage.get(k, 0)) for k in ("input", "output", "cache_read", "cache_write", "steps")}
+    row = {"when": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "cmd": str(usage.get("cmd", ""))[:60],
+           "model": str(usage.get("model", ""))[:60], **keep}
+    out = root.resolve() / ".uncle-bob"
+    out.mkdir(exist_ok=True)
+    with (out / "usage.jsonl").open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
 def bundle(root: Path, entry: dict) -> dict | None:
     """The slice of one project's scan the dashboard needs, or None if it was never scanned / moved."""
     out = root / ".uncle-bob"
@@ -130,6 +160,7 @@ def bundle(root: Path, entry: dict) -> dict | None:
         "worst": {"longest": w["longest"], "biggest_classes": w["biggest_classes"]},
         "fn_hist": r.get("fn_hist", []), "cycles": r["cycles"], "cycle_breakers": r.get("cycle_breakers", []),
         "history": history, "loc": r["loc"], "test_loc": r["test_loc"], "functions": r["functions"], "classes": r["classes"],
+        "pkg_edges": r.get("edges", []), "tokens": tokens(root),
     }
 
 
@@ -159,6 +190,7 @@ def commit_date(root: Path) -> str | None:
 def run(root: Path, src: str | None, judged_path: str | None, history_on: bool, at_commit: bool = False) -> tuple:
     root = root.resolve()
     r = metrics.analyze(root, src)
+    r["graph"] = graph.Graph.build(root, src).stats()  # fresh code graph with every scan
     out = root / ".uncle-bob"
     out.mkdir(exist_ok=True)
     (out / ".gitignore").write_text("*\n")  # scan output never lands in the repo
@@ -196,7 +228,18 @@ def band(root: Path) -> dict:
             "areas": [{k: a[k] for k in ("id", "tag", "title", "score")} for a in b["areas"][:3]],
             "n_areas": len(b["areas"]), "when": b["meta"]["when"], "sha": b["meta"]["sha"],
             "stale": head not in ("-", b["meta"]["sha"]), "report": str(root / ".uncle-bob" / "report.html"),
-            "trend_dp": [h["dp"] for h in hist], "trend_cc": [h["cc"] for h in hist]}
+            "trend_dp": [h["dp"] for h in hist], "trend_cc": [h["cc"] for h in hist],
+            "tokens": band_tokens(b["tokens"])}
+
+
+def band_tokens(t: dict) -> dict:
+    g, led = t["graph"] or {}, t["ledger"]
+    last = t["runs"][-1] if t["runs"] else None
+    return {"repo": g.get("repo_tokens", 0), "outline": g.get("outline_tokens", 0), "symbols": g.get("symbols", 0),
+            "calls": g.get("calls", 0), "saved": led["saved"], "queries": led["queries"],
+            "runs": t["runs_count"], "runs_total": t["runs_total"],
+            "last": None if last is None else {"cmd": last["cmd"], "output": last["output"],
+                                               "total": last["input"] + last["output"] + last["cache_read"] + last["cache_write"]}}
 
 
 def open_file(path: Path):
@@ -229,6 +272,11 @@ def selftest():
         assert bd["scanned"] and bd["n_areas"] == len(areas) and bd["areas"][0]["id"] == areas[0]["id"]
         assert bd["dp_delta"] == 0.0 and len(bd["trend_dp"]) == 2
         assert band(Path(d))["scanned"] is False
+        record_usage(root, {"cmd": "/uncle-bob:scan", "input": 10, "output": 5, "cache_read": 100, "cache_write": 1, "steps": 2})
+        bt = band(root)["tokens"]
+        assert bt["runs"] == 1 and bt["runs_total"] == 116 and bt["last"]["cmd"] == "/uncle-bob:scan", bt
+        assert bt["symbols"] > 0 and bt["repo"] >= bt["outline"] > 0, bt
+        assert (out / "graph.json").exists()
     print("selftest ok")
 
 
@@ -236,6 +284,10 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if "--selftest" in args:
         selftest()
+        sys.exit()
+    if "--record-usage" in args:
+        i = args.index("--record-usage")
+        record_usage(Path(args[i + 1]), json.loads(args[i + 2]))
         sys.exit()
     if "--band" in args:
         print(json.dumps(band(Path(args[args.index("--band") + 1]))))

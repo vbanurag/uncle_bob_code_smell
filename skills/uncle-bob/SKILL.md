@@ -17,6 +17,28 @@ portfolio at ~/.uncle-bob/index.html), `/uncle-bob:improve <area>` (fix one area
 rescan, show the delta), `/uncle-bob:review` (criticize a diff), `/uncle-bob:report`
 (reopen the dashboard). Their files in `commands/` hold the step-by-step flow.
 
+## Read through the graph, not whole files (token budget)
+
+A scan builds an AST code graph (`.uncle-bob/graph.json`: modules, classes,
+functions, call / import / inherit edges). Query it instead of opening files:
+`python3 -I <this skill dir>/scripts/graph.py <repo> <query>`
+
+| Need | Query | Typical cost |
+|---|---|---|
+| What is in a file or module | `outline <file.py \| pkg.module>` (signatures, line ranges, caller counts, no bodies) | ~10% of the file |
+| One function or class body | `show <symbol>` (id, `Class.method`, name or `file.py:line`) | that symbol only |
+| Who breaks if I change it | `callers <symbol>` / `callees <symbol>` | a few lines |
+| A package's imports in and out | `deps <package>` | a few lines |
+| Plan an improvement area | `context <area-id>` | ~1% of the files |
+| Locate a name | `find <text>` | a few lines |
+
+Rules: `outline` before `show`; `show` only what you will judge or change; use
+the Read tool only with `offset`/`limit` on lines you are about to edit, never
+a whole file to "get a feel". The graph rebuilds itself when files change.
+Every query prints `≈ shown · whole files ≈ · saved` and is logged; the
+dashboard and the prompt band show the totals. Dynamic calls (getattr,
+callbacks) are not traced: say so when `callers` comes back empty.
+
 ## Modes
 
 Pick from the request. Nothing named → **review** of the uncommitted diff (or
@@ -48,8 +70,8 @@ working public APIs, or "boy-scout" files the change didn't touch.
 
 ## review / criticize
 
-1. Read the diff, then the code it touches: callers, the class hierarchy, the
-   package's imports. Respect the codebase's own conventions (CLAUDE.md,
+1. Read the diff, then the code it touches through the graph: `callers` of every
+   changed function, `outline` of the touched files, `deps` of the package. Respect the codebase's own conventions (CLAUDE.md,
    memory, existing patterns) — they beat the book when they conflict;
    mention the conflict once.
 2. Walk the checklist in this order (cheapest-to-catch-late first):
@@ -84,7 +106,8 @@ expected, say "write the straight-line version".
 ## fix
 
 Apply only the findings the user accepted (or all listed if they said "fix
-all"). Smallest diff per finding; keep behaviour identical; update every
+all"). Get the exact lines with `show`, and `callers` before any signature
+change. Smallest diff per finding; keep behaviour identical; update every
 caller and test it breaks; run the project's tests + linter after. Report
 per finding: fixed / skipped (why).
 
@@ -95,9 +118,9 @@ per finding: fixed / skipped (why).
    It writes `<repo>/.uncle-bob/latest.json` (metrics + `areas` of improvement) and
    `report.html` (the dashboard). Use `--src` for the main source package so tooling
    dirs don't skew it. Run `--selftest` on both scripts if you edited them.
-2. The numbers are proxies. Read 5–8 representative files (the worst-D
-   package, the longest functions, the biggest classes, one clean-looking
-   module) to judge what can't be measured: names `[CC-N1]`, abstraction
+2. The numbers are proxies. Through the graph (never whole files): `context`
+   for the worst 2 areas, `outline` of the biggest class's file and one
+   clean-looking module, `show` on 2–3 of the longest functions, to judge what can't be measured: names `[CC-N1]`, abstraction
    levels `[CC-F2]`, Demeter `[CC-G1]`, LSP, ISP, boundaries `[CC-B1]`.
 3. Adjust each automated score by at most ±2 with a one-line reason. Never
    invent a number you didn't measure or read.

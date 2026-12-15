@@ -1,11 +1,29 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderElement } from 'claude-code'
 
-import type { Band } from './types'
+import type { Band, Usage } from './types'
 
 const band = atom({ plugin: 'uncle-bob', key: 'band' } as const, null)
 const details = atom({ plugin: 'uncle-bob', key: 'details' } as const, false)
 const minimized = atom({ plugin: 'uncle-bob', key: 'minimized' } as const, false)
+const ZERO: Usage = { input: 0, output: 0, cache_read: 0, cache_write: 0 }
+const sessionTok = atom({ plugin: 'uncle-bob', key: 'session' } as const, ZERO)
+
+type Run = Usage & { turnId: string; cmd: string; model: string }
+let run: Run | null = null // the uncle-bob turn in flight; subagent turns that end meanwhile count toward it
+
+type ApiUsage = { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; cache_creation_input_tokens: number }
+export const add = (a: Usage, u: ApiUsage): Usage => ({
+  input: a.input + u.input_tokens,
+  output: a.output + u.output_tokens,
+  cache_read: a.cache_read + u.cache_read_input_tokens,
+  cache_write: a.cache_write + u.cache_creation_input_tokens,
+})
+export const sum = (u: Usage): number => u.input + u.output + u.cache_read + u.cache_write
+export const fmtTok = (n: number): string =>
+  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n)
+export const isUncleBob = (text: string): boolean => /uncle-bob/i.test(text)
+export const cmdOf = (text: string): string => (text.trim().split('\n')[0] ?? '').slice(0, 60)
 
 const BARS = '▁▂▃▄▅▆▇█'
 
@@ -61,9 +79,30 @@ export const register: Register = on => {
     return result
   })
 
+  on('turn.start', async ($, e, next) => {
+    const result = await next(e)
+    if (e.agentId === undefined && isUncleBob(e.text)) run = { turnId: e.turnId, cmd: cmdOf(e.text), model: '', ...ZERO }
+    return result
+  })
+
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
-    if (e.agentId === undefined) void refresh($) // a scan or an improve finishes with the main turn
+    if (e.usage) {
+      const u = e.usage
+      await update($, sessionTok, s => add(s, u))
+      if (run && (e.turnId === run.turnId || e.agentId !== undefined)) run = { ...run, ...add(run, u), model: u.model }
+    }
+    if (e.agentId !== undefined) return result
+    if (run && e.turnId === run.turnId) {
+      const done = run
+      run = null
+      const root = await $.session.root()
+      // Real API counts for this run go to <repo>/.uncle-bob/usage.jsonl, where the dashboard reads them.
+      await $.process
+        .run(['python3', '-I', `${$.plugin.root}/skills/uncle-bob/scripts/report.py`, '--record-usage', root, JSON.stringify(done)])
+        .catch(() => undefined)
+    }
+    void refresh($) // a scan or an improve finishes with the main turn
     return result
   })
 
@@ -75,6 +114,7 @@ export const register: Register = on => {
 
     const isOpen = await read($, details)
     const isMin = await read($, minimized)
+    const sess = await read($, sessionTok)
     const { Box, Text, Button } = $.ui.resolve(e)
     const isTerminal = e.surface === 'terminal'
     const width = isTerminal ? e.props.bodyColumns : undefined
@@ -106,6 +146,7 @@ export const register: Register = on => {
       </Text>
     )
     const worst = b.areas?.[0]
+    const t = b.tokens
     const header = (
       <Box flexDirection="row" alignItems="center" gap={1}>
         <Text>
@@ -184,6 +225,12 @@ export const register: Register = on => {
             )}
             {sep}
             {trend(false)}
+            {sep}
+            <Text>
+              <Text bold>{fmtTok(sum(sess))}</Text>
+              <Text dimColor> tok session</Text>
+              {(t?.saved ?? 0) > 0 && <Text dimColor> · graph saved ≈{fmtTok(t?.saved ?? 0)}</Text>}
+            </Text>
           </Box>
         </Box>,
       )
@@ -192,9 +239,23 @@ export const register: Register = on => {
     const cols = [
       { key: 'dp', label: 'Martin design', value: dp.toFixed(1), color: status(dp).color, sub: `${status(dp).icon} ${status(dp).label}${delta(b.dp_delta)}` },
       { key: 'cc', label: 'Clean Code', value: cc.toFixed(1), color: status(cc).color, sub: `${status(cc).icon} ${status(cc).label}${delta(b.cc_delta)}` },
+      {
+        key: 'tok',
+        label: 'Tokens · session',
+        value: fmtTok(sum(sess)),
+        color: undefined,
+        sub: `out ${fmtTok(sess.output)} · uncle-bob ${fmtTok(t?.runs_total ?? 0)}${t?.last ? ` (last ${fmtTok(t.last.total)})` : ''}`,
+      },
+      {
+        key: 'graph',
+        label: 'Code graph',
+        value: `≈${fmtTok(t?.saved ?? 0)} saved`,
+        color: undefined,
+        sub: `${t?.symbols ?? 0} symbols · outline ${fmtTok(t?.outline ?? 0)} of ${fmtTok(t?.repo ?? 0)}`,
+      },
       { key: 'scan', label: 'Last scan', value: b.sha ?? '-', color: b.stale ? ('warning' as const) : undefined, sub: b.stale ? `${b.when} · code changed since` : (b.when ?? '') },
     ]
-    const colSize = width === undefined ? { flexGrow: 1 } : { width: Math.max(14, Math.floor((width - 70) / cols.length) - 2) }
+    const colSize = width === undefined ? { flexGrow: 1 } : { width: Math.max(14, Math.floor((width - 60) / cols.length) - 2) }
 
     return stack(
       <Box flexDirection="column" width={width} marginTop={1}>

@@ -12,12 +12,14 @@ Use the `uncle-bob` skill (score mode). Scripts: `${CLAUDE_PLUGIN_ROOT}/skills/u
 2. Measure without recording history yet:
    `python3 -I <scripts>/report.py . --src <pkg> --no-history`
    then read `.uncle-bob/latest.json`.
-3. Judge, as the lazy senior tech lead: read 5–8 hotspot files (the first area's evidence, the
-   longest functions, the biggest classes, the worst-D package, one clean module). Adjust a rule's
+3. Judge, as the lazy senior tech lead, through the code graph (`<scripts>/graph.py . <query>`,
+   see the skill's graph section), never by reading whole files: `context <area>` for the worst
+   2 areas, `outline` of the biggest class's file and of one clean module, `show` on 2–3 of the
+   longest functions. Adjust a rule's
    score by at most ±2 only with a concrete reason (e.g. "zone-of-pain packages are stable constants:
    +2"). Write `.uncle-bob/judged.json`:
    `{"summary": "<3 sentences: verdict, biggest risk, first fix>", "adjust": {"<exact rule name>": {"score": n, "reason": "..."}}}`
 4. Final run, recorded in history, added to the portfolio hub (~/.uncle-bob/index.html) and opened:
    `python3 -I <scripts>/report.py . --src <pkg> --judged .uncle-bob/judged.json --open`
 5. Reply with: both totals, the top 3 areas with their `/uncle-bob:improve <area>` command, and one
-   "leave it" line, and both dashboard paths (project + portfolio). Don't paste the whole report.
+   "leave it" line, the graph's token line (whole source ≈ N tok vs outline ≈ M), and both dashboard paths (project + portfolio). Don't paste the whole report.

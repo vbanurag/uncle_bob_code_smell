@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "uncle-bob",
+  "description": "Martin design principles + Clean Code review and scoring.",
+  "owner": { "name": "anurag sharma" },
+  "plugins": [
+    {
+      "name": "uncle-bob",
+      "description": "Lazy senior tech lead: review, criticize, fix and score against SOLID, package principles and Clean Code.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

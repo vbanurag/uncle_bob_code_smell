@@ -88,7 +88,7 @@ rejects it.
 | `[CC-E2]` | Write try/except first; keep the try body small. | Judged. |
 | `[CC-B1]` | Boundaries: wrap third-party APIs behind your own interface (= Adapter / DIP). | Judged. |
 | `[CC-T1]` | Tests are F.I.R.S.T.: fast, independent, repeatable, self-validating, timely; one concept per test. | Test/source LOC ratio reported. |
-| `[CC-V1]` | Vertical formatting: files ~200 lines, rarely over 500; newspaper order (high-level first). | ≤ 500 lines per file. |
+| `[CC-V1]` | Vertical formatting: files ~200 lines, rarely over 500; newspaper order (high-level first). | Share of code living in files ≤ 500 lines. |
 | `[CC-SRP]` | Classes are small; one reason to change. | ≤ 20 methods and ≤ 300 lines. |
 | `[CC-G1]` | Law of Demeter — talk to friends, not strangers (`a.b().c().d()` train wrecks). | Judged. |
 | `[CC-G2]` | Boy-scout rule: leave the code cleaner than you found it — but only the code you touched. | Judged. |

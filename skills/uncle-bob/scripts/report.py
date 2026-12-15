@@ -1,6 +1,7 @@
 """Scan a repo, keep score history, write the dashboard + improvement areas. Stdlib only.
 
-usage: python3 report.py <repo> [--src app] [--judged judged.json] [--open] [--no-history]
+usage: python3 report.py <repo> [--src app] [--judged judged.json] [--open] [--no-history] [--commit-date]
+       (--commit-date: record the scan under HEAD's commit date, to backfill history from old tags)
        python3 report.py --hub [--open]      rebuild + open the all-projects dashboard
        python3 report.py --selftest
 writes <repo>/.uncle-bob/{latest.json, history.jsonl, report.html} and the portfolio
@@ -97,7 +98,7 @@ def total(scores: dict, adj: dict) -> float:
 
 
 def hub_home() -> Path:
-    return Path(os.environ.get("UB_HOME", Path.home() / ".uncle-bob"))
+    return Path(os.environ.get("UB_HOME") or Path.home() / ".uncle-bob")  # empty counts as unset
 
 
 def register(root: Path) -> dict:
@@ -149,7 +150,12 @@ def build_hub() -> Path:
     return write_dashboard(hub_home() / "index.html", projects)
 
 
-def run(root: Path, src: str | None, judged_path: str | None, history_on: bool) -> tuple:
+def commit_date(root: Path) -> str | None:
+    r = subprocess.run(["git", "log", "-1", "--format=%cd", "--date=format:%Y-%m-%d %H:%M"], cwd=root, capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
+def run(root: Path, src: str | None, judged_path: str | None, history_on: bool, at_commit: bool = False) -> tuple:
     root = root.resolve()
     r = metrics.analyze(root, src)
     out = root / ".uncle-bob"
@@ -158,7 +164,7 @@ def run(root: Path, src: str | None, judged_path: str | None, history_on: bool) 
     judged = json.loads(Path(judged_path).read_text()) if judged_path else {}
     adj = judged.get("adjust", {})
     meta = {"repo": root.name, "sha": git_sha(root), "src": src or ".",
-            "when": dt.datetime.now().strftime("%Y-%m-%d %H:%M")}
+            "when": (at_commit and commit_date(root)) or dt.datetime.now().strftime("%Y-%m-%d %H:%M")}
     entry = {"when": meta["when"], "sha": meta["sha"],
              "cc": total(r["scores"]["clean_code"], adj), "dp": total(r["scores"]["design_principles"], adj)}
     if history_on:
@@ -212,7 +218,7 @@ if __name__ == "__main__":
             open_file(hub)
         sys.exit()
     opt = lambda k: args[args.index(k) + 1] if k in args else None  # noqa: E731
-    out, entry, areas, hub = run(Path(args[0]), opt("--src"), opt("--judged"), "--no-history" not in args)
+    out, entry, areas, hub = run(Path(args[0]), opt("--src"), opt("--judged"), "--no-history" not in args, "--commit-date" in args)
     print(f"Martin design {entry['dp']}/10 · Clean Code {entry['cc']}/10")
     print(f"project dashboard {out / 'report.html'}\nportfolio         {hub}")
     for a in areas:

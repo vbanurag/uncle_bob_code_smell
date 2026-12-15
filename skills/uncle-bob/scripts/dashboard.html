@@ -437,6 +437,8 @@ function project(main, p) {
       p.cycle_breakers.length ? sortableTable([
         { key: "from", label: "from" }, { key: "to", label: "to" },
         { key: "at", label: "import at", render: r => el("code", {}, r.at) }, { key: "dI", label: "ΔI", sort: true }], p.cycle_breakers)
+        : p.cycles.length ? el("div", {}, el("p", { class: "sub" }, "Every import in these cycles points toward more stable code, so break the cycle by moving the shared piece into a new lower package."),
+            el("ul", {}, p.cycles.map(c => el("li", {}, el("code", {}, [...c, c[0]].join(" → "))))))
         : el("div", { class: "empty" }, "No cycles. ✓"))));
   main.append(el("div", { class: "grid g2", style: "margin-top:16px" },
     card("Longest functions", "Body lines · dashed = 20-line limit [CC-F1]",

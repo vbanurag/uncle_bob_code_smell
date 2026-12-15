@@ -7,9 +7,11 @@ usage: python3 metrics.py <repo_root> [--src app] [--json]
 import ast
 import json
 import sys
+import warnings
 from collections import defaultdict
 from pathlib import Path
 
+warnings.filterwarnings("ignore", category=SyntaxWarning)  # scanned code's own bad escapes
 SKIP_DIRS = {".venv", "venv", "node_modules", ".git", "__pycache__", "build", "dist", "migrations"}
 MAX_FN_LINES, MAX_PARAMS, MAX_NEST, MAX_METHODS, MAX_CLASS_LINES, MAX_FILE = 20, 3, 3, 20, 300, 500
 NEST_NODES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, ast.Match)
@@ -135,10 +137,11 @@ def analyze(root: Path, src: str | None = None) -> dict:
     base = root / src if src else root
     srcs = [p for p in py_files(base) if not is_test(p)]
     tests = [p for p in py_files(root) if is_test(p)]  # tests usually live outside --src
-    pkgs = {package_of(p, root) for p in srcs}
+    pkg_root = base.parent if src else root  # src/flask -> "flask", so absolute imports resolve
+    pkgs = {package_of(p, pkg_root) for p in srcs}
 
     fns, classes, edges = [], [], defaultdict(set)
-    lazy_imports, swallow, cc_lines, loc, big_files = 0, 0, 0, 0, []
+    lazy_imports, swallow, cc_lines, loc, big_files, big_loc = 0, 0, 0, 0, [], 0
     sites, swallow_at = {}, []  # first import site per package edge; swallowed-except locations
     pkg_classes = defaultdict(lambda: [0, 0])  # [abstract, total]
 
@@ -147,16 +150,17 @@ def analyze(root: Path, src: str | None = None) -> dict:
         loc += sum(1 for line in text.splitlines() if line.strip())
         if text.count("\n") > MAX_FILE:
             big_files.append((str(p.relative_to(root)), text.count("\n")))
+            big_loc += sum(1 for line in text.splitlines() if line.strip())
         cc_lines += commented_code(text)
         try:
             tree = ast.parse(text)
         except SyntaxError:
             continue
-        me = package_of(p, root)
+        me = package_of(p, pkg_root)
         for node in ast.walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 if isinstance(node, ast.ImportFrom) and node.level:
-                    anchor = p.relative_to(root).parent.parts
+                    anchor = p.relative_to(pkg_root).parent.parts
                     anchor = anchor[: len(anchor) - (node.level - 1)] if node.level > 1 else anchor
                     names = [".".join([*anchor, node.module] if node.module else anchor)]
                 elif isinstance(node, ast.ImportFrom):
@@ -229,7 +233,7 @@ def analyze(root: Path, src: str | None = None) -> dict:
         "CC-E1 no swallowed errors": clamp(10 - 2 * swallow / kloc),
         "CC-C1 no commented-out code": clamp(10 - cc_lines / kloc),
         "CC-SRP small classes": clamp(10 * cls_ok),
-        "CC-V1 small files (<=500 lines)": clamp(10 * (1 - len(big_files) / max(len(srcs), 1) * 5)),
+        "CC-V1 small files (<=500 lines)": clamp(10 * (1 - big_loc / max(loc, 1))),  # share of code in files <= 500 lines
         "CC-T1 test ratio (1:1 = 10)": clamp(10 * test_loc / max(loc, 1)),
     }
     dp = {
@@ -274,6 +278,15 @@ def selftest():
         assert pk["b"]["A"] == 1.0 and pk["a"]["A"] == 0.0
         assert out["worst"]["longest"][0]["params"] == 1
         assert out["scores"]["clean_code"]["CC-F4 no flag args"] == 0.0
+    with tempfile.TemporaryDirectory() as d:
+        r = Path(d)
+        (r / "src" / "pk" / "sub").mkdir(parents=True)
+        (r / "src" / "pk" / "a.py").write_text("from pk.sub.b import B\n")
+        (r / "src" / "pk" / "sub" / "b.py").write_text("from pk.a import x\nclass B:\n    pass\n")
+        out = analyze(r, "src/pk")
+        assert {p["package"] for p in out["packages"]} == {"pk", "pk.sub"}, out["packages"]
+        assert out["cycles"] == [], out["cycles"]  # parent -> child is not coupling
+        assert {p["package"]: p["Ca"] for p in out["packages"]}["pk"] == 1
     print("selftest ok")
 
 

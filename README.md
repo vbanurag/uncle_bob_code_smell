@@ -8,6 +8,14 @@ it flags only what will actually hurt, names the principle, and hands you the sm
 It also measures your repo, writes a local dashboard, and tracks scores across every project
 you scan.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/portfolio-dark.png">
+  <img alt="Portfolio dashboard: scores, trend and rule heatmap for four open-source projects" src="docs/images/portfolio-light.png">
+</picture>
+
+<sub>Portfolio of four public projects (requests, flask, httpx, rich), each scanned at several
+release tags with <code>--commit-date</code>. Measured scores only, no judged adjustments.</sub>
+
 ```
 /uncle-bob:scan        → score the repo, open the dashboard
 /uncle-bob:improve     → fix the worst area, run your tests, rescan, show the delta
@@ -101,7 +109,7 @@ the filter at work.
 | CC-E1 no swallowed errors | no `except: pass` / broad `except Exception: pass` |
 | CC-C1 no commented-out code | per 1k LOC |
 | CC-SRP small classes | ≤ 20 methods and ≤ 300 lines |
-| CC-V1 small files | ≤ 500 lines |
+| CC-V1 small files | share of code in files ≤ 500 lines |
 | CC-T1 tests | test LOC : source LOC, 1:1 = 10 |
 
 Each rule scores 0–10. The two totals are plain averages. Bands: **≥ 8 healthy, 6–8 watch,
@@ -120,13 +128,19 @@ The full rulebook, with every principle, smell and tag used in findings, is in
 A single self-contained HTML file: no CDN, no network calls, light and dark themes, a hover
 readout on every chart.
 
+![Project page for flask: score tiles, a bar per rule, score history across releases and a function-length histogram](docs/images/project-light.png)
+
 **Project page**: score tiles with change since the last scan; a bar per rule; score history;
 function-length histogram with the 20-line limit; improvement-area cards with a copyable
 `/uncle-bob:improve` command; Martin's main-sequence chart (abstractness against instability,
 sized by dependents); the imports to invert to break each cycle; longest functions; biggest
 classes; a sortable package table (Ca, Ce, I, A, D).
 
-**Portfolio page**: every scanned project's scores, a trend line per project, and a heatmap of
+![Improvement-area cards, worst first, each with its fix command](docs/images/areas-dark.png)
+
+![Main-sequence chart, the import cycle to break, longest functions and biggest classes](docs/images/dependencies-dark.png)
+
+**Portfolio page** (top of this README): every scanned project's scores, a trend line per project, and a heatmap of
 every rule against every project. Each project keeps the colour it was given at its first scan.
 
 ## Where output goes
@@ -150,9 +164,20 @@ Set `UB_HOME` to move the portfolio folder.
 ```bash
 python3 skills/uncle-bob/scripts/report.py /path/to/repo --src app --open   # scan + dashboard
 python3 skills/uncle-bob/scripts/report.py --hub --open                      # portfolio only
+python3 skills/uncle-bob/scripts/report.py /path/to/repo --src app --commit-date  # date the scan by HEAD's commit
 python3 skills/uncle-bob/scripts/metrics.py /path/to/repo --src app --json  # raw metrics
 python3 skills/uncle-bob/scripts/metrics.py --selftest
 python3 skills/uncle-bob/scripts/report.py --selftest
+```
+
+To backfill a score history, check out older tags one at a time and scan each with
+`--commit-date`. This is how the trend lines in the screenshots were made:
+
+```bash
+for t in 1.0 2.0.0 2.3.0 3.0.0 main; do
+  git -C flask checkout -q $t
+  python3 skills/uncle-bob/scripts/report.py flask --src src/flask --commit-date
+done
 ```
 
 ## Limitations
@@ -173,6 +198,7 @@ skills/uncle-bob/
   SKILL.md               persona, modes, lazy-lead filter, output formats
   references/            principles.md (the rulebook)
   scripts/               metrics.py, report.py, dashboard.html
+docs/images/             README screenshots
 ```
 
 ## Sources

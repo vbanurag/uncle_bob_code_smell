@@ -57,6 +57,10 @@ test('helpers', () => {
   expect(fmtTok(4200)).toBe('4.2k')
   expect(isUncleBob('/uncle-bob:scan app')).toBe(true)
   expect(isUncleBob('fix the login bug')).toBe(false)
+  expect(isUncleBob('<command-name>/uncle-bob:review</command-name>')).toBe(true)
+  expect(isUncleBob('/uncle-bob')).toBe(true)
+  expect(isUncleBob('push uncle-bob to github')).toBe(false)
+  expect(isUncleBob('open ~/project/uncle-bob/README.md')).toBe(false)
   expect(cmdOf('  /uncle-bob:improve cycles\nmore')).toBe('/uncle-bob:improve cycles')
 })
 

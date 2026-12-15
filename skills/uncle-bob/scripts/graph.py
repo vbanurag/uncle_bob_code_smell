@@ -195,9 +195,11 @@ class Graph:
     def lookup(self, sym: str) -> list:
         if sym in self.nodes:
             return [self.nodes[sym]]
-        if ".py:" in sym:  # file.py:line -> innermost symbol spanning it
-            path, _, line = sym.rpartition(":")
-            hits = [n for n in self.nodes.values() if n["file"].endswith(path) and n["line"] <= int(line) <= n["end"]]
+        path, _, line = sym.rpartition(":")
+        if path.endswith(".py") and line.isdigit():  # file.py:line -> innermost symbol spanning it
+            path = path.removeprefix("./")
+            hits = [n for n in self.nodes.values() if (n["file"] == path or n["file"].endswith("/" + path))
+                    and n["line"] <= int(line) <= n["end"]]
             return sorted(hits, key=lambda n: n["loc"])[:1]
         return [n for n in self.nodes.values() if n["kind"] != "module" and
                 (n["id"].split(":", 1)[-1] == sym or n["id"].endswith("." + sym) or n["id"].endswith(":" + sym))]
@@ -332,15 +334,29 @@ def run_query(root: Path, cmd: str, arg: str) -> str:
     saved = full - shown
     line = (f"\n── ≈ {shown:,} tok shown · reading {len(set(files))} file(s) whole ≈ {full:,} tok"
             + (f" · saved ≈ {saved:,} ({saved * 100 // full}%)" if saved > 0 else ""))
+    if not files:  # nothing found: not a query that saved anything
+        return text
     with (root.resolve() / ".uncle-bob" / "tokens.jsonl").open("a") as f:
         f.write(json.dumps({"when": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "cmd": cmd, "arg": arg[:80],
                             "shown": shown, "full": full}) + "\n")
     return text + line
 
 
+def read_jsonl(path: Path) -> list:
+    """Rows of an append-only log; blank or half-written lines (killed write, two sessions) are skipped."""
+    rows = []
+    for line in path.read_text().splitlines() if path.exists() else []:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return rows
+
+
 def ledger(root: Path) -> dict:
-    f = root / ".uncle-bob" / "tokens.jsonl"
-    rows = [json.loads(line) for line in f.read_text().splitlines()] if f.exists() else []
+    rows = read_jsonl(root / ".uncle-bob" / "tokens.jsonl")
     shown, full = sum(r["shown"] for r in rows), sum(r["full"] for r in rows)
     return {"queries": len(rows), "shown": shown, "full": full, "saved": full - shown, "recent": rows[-20:]}
 
@@ -375,11 +391,24 @@ def selftest():
         (r / "pk" / "c.py").write_text("from pk.b import other\ndef go():\n    return other(1)\n")
         os.system(f"cd {d} && git add -A")
         assert "pk.c:go" in Graph.load(r).nodes  # a new tracked file triggers a rebuild
+        g = Graph.load(r)
+        assert [n["id"] for n in g.lookup("pk/b.py:5")] == ["pk.b:other"]
+        assert g.lookup("k/b.py:5") == []  # suffix of another path is not a match
+        assert g.lookup("b.py:helper") == []  # no line number: no crash
+        before = ledger(r)["queries"]
+        run_query(r, "callers", "nope")
+        assert ledger(r)["queries"] == before  # a miss is not logged
+        with (r / ".uncle-bob" / "tokens.jsonl").open("a") as f:
+            f.write('\n{"shown": 1,\n')  # blank + half-written line
+        assert ledger(r)["queries"] == before
     print("selftest ok")
 
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if not args or args[0].startswith("-") and args[0] != "--selftest":
+        print(__doc__)
+        sys.exit(0 if args and args[0] in ("-h", "--help") else 2)
     if "--selftest" in args:
         selftest()
         sys.exit()

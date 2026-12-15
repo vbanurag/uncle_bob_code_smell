@@ -117,15 +117,11 @@ def register(root: Path) -> dict:
     return reg
 
 
-def _jsonl(path: Path) -> list:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
-
-
 def tokens(root: Path) -> dict:
     """Token economy: graph size vs whole-file reads, query savings, and Claude's real usage on uncle-bob runs."""
     out = root / ".uncle-bob"
     latest = json.loads((out / "latest.json").read_text()) if (out / "latest.json").exists() else {}
-    runs = _jsonl(out / "usage.jsonl")
+    runs = graph.read_jsonl(out / "usage.jsonl")
     total_run = lambda r: r["input"] + r["output"] + r["cache_read"] + r["cache_write"]  # noqa: E731
     return {"graph": latest.get("graph"), "ledger": graph.ledger(root), "runs": runs[-20:],
             "runs_total": sum(total_run(r) for r in runs), "runs_count": len(runs),
@@ -149,8 +145,7 @@ def bundle(root: Path, entry: dict) -> dict | None:
     if not (out / "latest.json").exists():
         return None
     r = json.loads((out / "latest.json").read_text())
-    hist_file = out / "history.jsonl"
-    history = [json.loads(line) for line in hist_file.read_text().splitlines()] if hist_file.exists() else []
+    history = graph.read_jsonl(out / "history.jsonl")
     adj = r.get("judged", {}).get("adjust", {})
     w = r["worst"]
     return {
@@ -277,6 +272,9 @@ def selftest():
         assert bt["runs"] == 1 and bt["runs_total"] == 116 and bt["last"]["cmd"] == "/uncle-bob:scan", bt
         assert bt["symbols"] > 0 and bt["repo"] >= bt["outline"] > 0, bt
         assert (out / "graph.json").exists()
+        with (out / "history.jsonl").open("a") as f:
+            f.write('\n{"when": "x", "sh\n')  # killed write: band and hub still build
+        assert band(root)["scanned"] and build_hub().exists()
     print("selftest ok")
 
 

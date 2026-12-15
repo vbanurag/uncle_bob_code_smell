@@ -22,7 +22,9 @@ export const add = (a: Usage, u: ApiUsage): Usage => ({
 export const sum = (u: Usage): number => u.input + u.output + u.cache_read + u.cache_write
 export const fmtTok = (n: number): string =>
   n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n)
-export const isUncleBob = (text: string): boolean => /uncle-bob/i.test(text)
+// A slash command, typed or expanded (<command-name>/uncle-bob:scan</command-name>); a prompt that only
+// mentions the plugin ("push uncle-bob") or a path (~/project/uncle-bob/x) is not a run.
+export const isUncleBob = (text: string): boolean => /(^|[\s>])\/uncle-bob(:[a-z-]+)?(?![\w/-])/i.test(text)
 export const cmdOf = (text: string): string => (text.trim().split('\n')[0] ?? '').slice(0, 60)
 
 const BARS = '▁▂▃▄▅▆▇█'

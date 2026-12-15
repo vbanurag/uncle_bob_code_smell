@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="uncle-bob logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#338ced"/>
+      <stop offset="1" stop-color="#0f4a96"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M170 128c-40 0-52 18-52 52v38c0 24-12 38-38 38 26 0 38 14 38 38v38c0 34 12 52 52 52"/>
+    <path d="M342 128c40 0 52 18 52 52v38c0 24 12 38 38 38-26 0-38 14-38 38v38c0 34-12 52-52 52"/>
+  </g>
+  <path d="M196 262l42 42 82-94" fill="none" stroke="#5cf07a" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

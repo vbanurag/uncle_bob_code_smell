@@ -1,4 +1,6 @@
-# uncle-bob
+<p align="center"><img src="docs/images/avatar.png" width="128" alt="uncle-bob logo"></p>
+
+<h1 align="center">uncle-bob</h1>
 
 A Claude Code plugin that reviews, criticizes, fixes and scores Python code against
 Robert C. Martin's **Design Principles and Design Patterns** (OCP, LSP, DIP, ISP and the

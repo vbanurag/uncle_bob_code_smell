@@ -1,0 +1,19 @@
+skills/uncle-bob/SKILL.md
+  s_3e7181676b93a3::t_88d51999fc6e9c 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ea9b86e3c50092de596e80ae94e9ac1d14e4806b",
+  "prompts": {},
+  "sessions": {
+    "s_3e7181676b93a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9341edec-48fb-4e98-beef-b1207ff30f91",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}

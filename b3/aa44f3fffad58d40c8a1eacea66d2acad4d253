@@ -1,0 +1,30 @@
+skills/uncle-bob/scripts/report.py
+  s_3e7181676b93a3::t_f3f1c325199eba 275-277
+  s_3e7181676b93a3::t_a39d2e191923ab 124,148
+hooks/band/register.test.tsx
+  s_3e7181676b93a3::t_f85458fc382f1d 60-63
+hooks/band/register.tsx
+  s_3e7181676b93a3::t_d6d3603b90043f 25-27
+skills/uncle-bob/scripts/graph.py
+  s_3e7181676b93a3::t_f3f1c325199eba 394-403
+  s_3e7181676b93a3::t_a39d2e191923ab 198-199,201-202,337-338,345-357,359,409-411
+  s_3e7181676b93a3::t_d6d3603b90043f 200
+.claude-plugin/plugin.json
+  s_3e7181676b93a3::t_3234b4c2f4571a 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3aa44f3fffad58d40c8a1eacea66d2acad4d253",
+  "prompts": {},
+  "sessions": {
+    "s_3e7181676b93a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9341edec-48fb-4e98-beef-b1207ff30f91",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}

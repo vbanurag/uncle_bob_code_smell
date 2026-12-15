@@ -18,16 +18,15 @@ so the dashboard can show what reading whole files would have cost.
 import ast
 import datetime as dt
 import hashlib
-import importlib.util
 import json
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location("ub_metrics", Path(__file__).with_name("metrics.py"))
-metrics = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(metrics)
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # sibling; -I leaves the script dir off sys.path
+import metrics  # noqa: E402
 
 VERSION = 1
 DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -362,7 +361,6 @@ def ledger(root: Path) -> dict:
 
 
 def selftest():
-    import os
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         r = Path(d)
@@ -372,7 +370,9 @@ def selftest():
             "from pk.b import helper\nfrom . import b\n\nclass Svc:\n    def run(self, x):\n        return self.step(helper(x))\n"
             "    def step(self, y):\n        return b.other(y)\n" + "\n".join(f"# pad {i}" for i in range(200)) + "\n")
         (r / "pk" / "b.py").write_text("def helper(v):\n    '''Doubles.'''\n    return v * 2\n\ndef other(v):\n    return v\n")
-        os.system(f"cd {d} && git init -q && git add -A")
+        git = lambda *a: subprocess.run(["git", *a], cwd=d, check=True)  # noqa: E731
+        git("init", "-q")
+        git("add", "-A")
         g = Graph.build(r, None)
         assert g.lookup("Svc.run")[0]["id"] == "pk.a:Svc.run"
         callees = {b for b, _ in g.calls_out["pk.a:Svc.run"]}
@@ -389,7 +389,7 @@ def selftest():
         assert led["queries"] == 4 and led["saved"] > 0, led
         assert Graph.load(r).data["signature"] == g.data["signature"]  # unchanged files: no rebuild
         (r / "pk" / "c.py").write_text("from pk.b import other\ndef go():\n    return other(1)\n")
-        os.system(f"cd {d} && git add -A")
+        git("add", "-A")
         assert "pk.c:go" in Graph.load(r).nodes  # a new tracked file triggers a rebuild
         g = Graph.load(r)
         assert [n["id"] for n in g.lookup("pk/b.py:5")] == ["pk.b:other"]

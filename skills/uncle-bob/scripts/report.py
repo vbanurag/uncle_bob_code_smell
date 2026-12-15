@@ -14,19 +14,15 @@ judged.json (optional, written by Claude after reading the code):
 """
 
 import datetime as dt
-import importlib.util
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location("ub_metrics", Path(__file__).with_name("metrics.py"))
-metrics = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(metrics)
-_gspec = importlib.util.spec_from_file_location("ub_graph", Path(__file__).with_name("graph.py"))
-graph = importlib.util.module_from_spec(_gspec)
-_gspec.loader.exec_module(graph)
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # siblings; -I leaves the script dir off sys.path
+import graph  # noqa: E402
+import metrics  # noqa: E402
 
 # area id -> (rule key in scores, tag, title, rot symptom it causes)
 AREAS = {

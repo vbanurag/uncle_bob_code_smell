@@ -1,0 +1,48 @@
+skills/uncle-bob/scripts/graph.py
+  s_3e7181676b93a3::t_9b456b6f6f81d4 1-22,24-100,103-177,179-186,192-275,295-304,307,314-374,378-396
+  s_3e7181676b93a3::t_7d2c9b1677ab1e 23,101-102,178,187-191,276-294,305-306,308-313,375-377
+skills/uncle-bob/scripts/report.py
+  s_3e7181676b93a3::t_7d2c9b1677ab1e 7,27-29,120-145,163,193,231-242,275-279,288-290
+  s_3e7181676b93a3::t_83d926e143ca69 291
+hooks/band/register.test.tsx
+  s_3e7181676b93a3::t_d78fd23409e1fc 3,25,27,37,53-60,79-80,92-93
+hooks/band/register.tsx
+  s_3e7181676b93a3::t_d78fd23409e1fc 117,149,228-233,242-255,258
+  s_3e7181676b93a3::t_7d2c9b1677ab1e 4,9-26,82-87,90-105
+hooks/band/types.d.ts
+  s_3e7181676b93a3::t_7d2c9b1677ab1e 3-16,34,39
+skills/uncle-bob/scripts/metrics.py
+  s_3e7181676b93a3::t_7d2c9b1677ab1e 256
+.claude-plugin/plugin.json
+  s_3e7181676b93a3::t_1db6df8030cff3 3
+README.md
+  s_3e7181676b93a3::t_e172cc972b58fc 26,52,76-122,183,189-190,225-227,240-241,272,276
+commands/graph.md
+  s_3e7181676b93a3::t_796720aa9bfec7 1-12
+commands/improve.md
+  s_3e7181676b93a3::t_e31b6de896732b 8-9,15-18,41
+commands/review.md
+  s_3e7181676b93a3::t_922dd21336ea17 4,8-9
+commands/scan.md
+  s_3e7181676b93a3::t_5248c7601c2a8d 15-18,25
+skills/uncle-bob/SKILL.md
+  s_3e7181676b93a3::t_f0080884a33d53 20-41,73-74,109-110,121-123
+skills/uncle-bob/scripts/dashboard.html
+  s_3e7181676b93a3::t_8078af6c03cecc 134,327-380,488-510,512,534
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e56465f108bd1eedabe9de6d72ffe60ef4b0de35",
+  "prompts": {},
+  "sessions": {
+    "s_3e7181676b93a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9341edec-48fb-4e98-beef-b1207ff30f91",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}

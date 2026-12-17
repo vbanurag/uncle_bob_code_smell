@@ -1,0 +1,21 @@
+.claude-plugin/plugin.json
+  s_0e0e2e2becdcad::t_ef1c74560df6fa 3
+skills/uncle-bob/SKILL.md
+  s_0e0e2e2becdcad::t_3273e2db1b7126 155,160,170-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "65b6d0933a6e571eaa703ed34bacdd854e0c13e8",
+  "prompts": {},
+  "sessions": {
+    "s_0e0e2e2becdcad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b71991a-41cd-4443-9a15-9d8afaae9539",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}

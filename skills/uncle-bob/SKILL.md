@@ -152,11 +152,12 @@ Leave it: <what looks bad on paper but isn't worth touching>
 
 ## War room: suggest the next skill
 
-This skill is part of the **war-room** suite. Three senior engineers, each good at one thing:
+This skill is part of the **war-room** suite. Four senior engineers, each good at one thing:
 
 - **greybeard**: roasts code and teaches why it's wrong. Covers libraries, speed and hidden patterns across files.
 - **uncle-bob**: scores design (SOLID, Clean Code), then fixes it with the smallest diff and keeps tests green.
 - **token-hunter**: finds and cuts wasted AI tokens in sessions, prompts and agent workflows.
+- **red-team**: attacks the code: CVEs, secrets in git history, injection, LLM jailbreaks with garak, and logic flaws.
 
 At the end of your reply, add a **Next in the war room** line with one or two suggestions from the table below. Only add a row when it fits what you actually found or what the user asked for. Never suggest the skill you are running now. Suggest the command; don't run it yourself.
 
@@ -166,6 +167,8 @@ At the end of your reply, add a **Next in the war room** line with one or two su
 | The user wants a measured design score, dependency cycles or SOLID metrics | `/uncle-bob:scan` |
 | The user asks "why is this bad?", wants to learn, or the problems are about libraries, speed or habits repeated across files | `/greybeard` (`/greybeard pr <n>` for a PR) |
 | Fixes are done and a PR is about to open | `/greybeard` to roast the branch one last time |
+| Code handles user input, auth, payments, secrets or calls an LLM, or a release is near | `/red-team` |
+| red-team found many issues in one module, or the fix needs a refactor | `/uncle-bob:improve <area>` to fix it with tests green |
 | A session or agent burned a lot of tokens, read huge files whole, or the code builds bloated LLM prompts | `/token-hunter` |
 | token-hunter traced the waste to giant files or God classes | `/uncle-bob:scan` to split them, `/greybeard` to see why they grew |
 

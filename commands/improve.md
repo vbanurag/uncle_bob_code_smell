@@ -39,3 +39,4 @@ Scripts: `${CLAUDE_PLUGIN_ROOT}/skills/uncle-bob/scripts/` (if missing:
 6. Rescan (`report.py . --src <pkg> --judged .uncle-bob/judged.json`, recorded in history) and reply
    with: per item fixed / skipped (why), the area score before → after, both totals before → after,
    and the next `/uncle-bob:improve <area>` worth running, plus the graph savings line from your queries. Don't commit unless asked.
+   End with one **Next in the war room** line: `/greybeard` to roast the branch one last time before the PR.

@@ -23,3 +23,4 @@ Use the `uncle-bob` skill (score mode). Scripts: `${CLAUDE_PLUGIN_ROOT}/skills/u
    `python3 -I <scripts>/report.py . --src <pkg> --judged .uncle-bob/judged.json --open`
 5. Reply with: both totals, the top 3 areas with their `/uncle-bob:improve <area>` command, and one
    "leave it" line, the graph's token line (whole source ≈ N tok vs outline ≈ M), and both dashboard paths (project + portfolio). Don't paste the whole report.
+   End with one **Next in the war room** line: `/greybeard` to learn why these areas hurt (it also covers libraries, speed and habits across files); add `/token-hunter` only if this session read many large files.

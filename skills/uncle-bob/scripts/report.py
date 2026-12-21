@@ -3,6 +3,7 @@
 usage: python3 report.py <repo> [--src app] [--judged judged.json] [--open] [--no-history] [--commit-date]
        (--commit-date: record the scan under HEAD's commit date, to backfill history from old tags)
        python3 report.py --hub [--open]      rebuild + open the all-projects dashboard
+       python3 report.py --relink <repo>     rebuild report.html + hub from the last scan (links a new /uncle-bob:map)
        python3 report.py --band <repo>       one-line JSON for the prompt band (reads the last scan)
        python3 report.py --record-usage <repo> '<json>'   append one run's real token usage (the band calls this)
        python3 report.py --selftest
@@ -151,8 +152,24 @@ def bundle(root: Path, entry: dict) -> dict | None:
         "worst": {"longest": w["longest"], "biggest_classes": w["biggest_classes"]},
         "fn_hist": r.get("fn_hist", []), "cycles": r["cycles"], "cycle_breakers": r.get("cycle_breakers", []),
         "history": history, "loc": r["loc"], "test_loc": r["test_loc"], "functions": r["functions"], "classes": r["classes"],
-        "pkg_edges": r.get("edges", []), "tokens": tokens(root),
+        "pkg_edges": r.get("edges", []), "tokens": tokens(root), "map": arch_map(root),
     }
+
+
+def arch_map(root: Path) -> dict | None:
+    """The archify diagram /uncle-bob:map wrote, if any: absolute path (the hub lives elsewhere) + age."""
+    f = root / ".uncle-bob" / "map" / "architecture.html"
+    if not f.exists():
+        return None
+    return {"href": f.as_uri(), "when": dt.datetime.fromtimestamp(f.stat().st_mtime).strftime("%Y-%m-%d %H:%M")}
+
+
+def relink(root: Path) -> tuple:
+    """Rewrite the project dashboard and the hub from the last scan, without rescanning."""
+    root = root.resolve()
+    reg = register(root)
+    report = write_dashboard(root / ".uncle-bob" / "report.html", [bundle(root, reg[str(root)])], str(root))
+    return report, build_hub()
 
 
 def write_dashboard(path: Path, projects: list, focus: str | None = None) -> Path:
@@ -196,9 +213,7 @@ def run(root: Path, src: str | None, judged_path: str | None, history_on: bool, 
             f.write(json.dumps(entry) + "\n")
     areas = improvement_areas(r, adj)
     (out / "latest.json").write_text(json.dumps({**r, "areas": areas, "meta": meta, "judged": judged}, indent=1))
-    reg = register(root)
-    write_dashboard(out / "report.html", [bundle(root, reg[str(root)])], str(root))
-    return out, entry, areas, build_hub()
+    return out, entry, areas, relink(root)[1]
 
 
 def band(root: Path) -> dict:
@@ -268,6 +283,11 @@ def selftest():
         assert bt["runs"] == 1 and bt["runs_total"] == 116 and bt["last"]["cmd"] == "/uncle-bob:scan", bt
         assert bt["symbols"] > 0 and bt["repo"] >= bt["outline"] > 0, bt
         assert (out / "graph.json").exists()
+        assert bundle(root, {"name": "beta", "slot": 1})["map"] is None
+        (out / "map").mkdir()
+        (out / "map" / "architecture.html").write_text("<html></html>")
+        report, hub = relink(root)
+        assert "map/architecture.html" in report.read_text() and "map/architecture.html" in hub.read_text()
         with (out / "history.jsonl").open("a") as f:
             f.write('\n{"when": "x", "sh\n')  # killed write: band and hub still build
         assert band(root)["scanned"] and build_hub().exists()
@@ -282,6 +302,9 @@ if __name__ == "__main__":
     if "--record-usage" in args:
         i = args.index("--record-usage")
         record_usage(Path(args[i + 1]), json.loads(args[i + 2]))
+        sys.exit()
+    if "--relink" in args:
+        print("\n".join(map(str, relink(Path(args[args.index("--relink") + 1])))))
         sys.exit()
     if "--band" in args:
         print(json.dumps(band(Path(args[args.index("--band") + 1]))))

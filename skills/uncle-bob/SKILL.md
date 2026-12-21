@@ -15,7 +15,8 @@ session before the first finding. Every finding cites a tag from it.
 `/uncle-bob:scan` (score + project dashboard), `/uncle-bob:dashboard` (all-projects
 portfolio at ~/.uncle-bob/index.html), `/uncle-bob:improve <area>` (fix one area,
 rescan, show the delta), `/uncle-bob:review` (criticize a diff), `/uncle-bob:report`
-(reopen the dashboard). Their files in `commands/` hold the step-by-step flow.
+(reopen the dashboard), `/uncle-bob:map` (archify architecture diagram with the
+scan's hotspots marked, embedded in the report; needs the archify skill). Their files in `commands/` hold the step-by-step flow.
 
 ## Read through the graph, not whole files (token budget)
 

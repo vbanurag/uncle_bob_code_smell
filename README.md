@@ -24,6 +24,7 @@ release tags with <code>--commit-date</code>. Measured scores only, no judged ad
 /uncle-bob:review      → criticize the current diff
 /uncle-bob:dashboard   → every scanned project in one portfolio
 /uncle-bob:graph       → query the code graph (outline, callers, show) instead of reading files
+/uncle-bob:map         → archify architecture diagram with the hotspots marked, shown inside the report
 ```
 
 ## Install
@@ -50,6 +51,7 @@ To use only the skill without the plugin's commands, copy `skills/uncle-bob/` to
 | `/uncle-bob:report` | Reopens the last dashboard without rescanning and warns if the code has changed since. | No |
 | `/uncle-bob:dashboard` | Rebuilds and opens the portfolio of every project you have scanned. | No |
 | `/uncle-bob:graph <query>` | Queries the AST code graph: `outline`, `show`, `callers`, `callees`, `deps`, `find`, `context`, `stats`. Prints the tokens saved. | No |
+| `/uncle-bob:map [src]` | Draws the architecture with [archify](https://github.com/tt-a1i/archify) (must be installed), marks the last scan's cycles, cycle-breaking imports and hotspot packages on it, and shows it as an "Architecture map" section inside the report (full-screen link included). | No |
 
 The skill also triggers on plain requests: "is this SOLID?", "criticize my change",
 "suggest a better design for this", "score this repo on clean code".

@@ -1,0 +1,35 @@
+skills/uncle-bob/SKILL.md
+  s_380772e2a7881d::t_04cbec9fb92e45 18
+  s_380772e2a7881d::t_62e7214b027098 19
+skills/uncle-bob/scripts/dashboard.html
+  s_380772e2a7881d::t_245ac46b9ef55e 522,524-525,548
+  s_380772e2a7881d::t_9e39154eae01d3 523
+  s_380772e2a7881d::t_5ad49d1584a8cc 9-22,25-26,29,31,33-34,39,41-45,49-51,53,58-59,88,93,98-101,106-107,398,419
+  s_380772e2a7881d::t_d20dffff96cf23 55-57,400
+.claude-plugin/plugin.json
+  s_380772e2a7881d::t_04cbec9fb92e45 3
+README.md
+  s_380772e2a7881d::t_62e7214b027098 27,54
+commands/map.md
+  s_380772e2a7881d::t_62e7214b027098 23-27,34-35
+  s_380772e2a7881d::t_29785e93a470cc 1-22,28-33,36-38
+skills/uncle-bob/scripts/report.py
+  s_380772e2a7881d::t_3c1979bcfc54d5 6,155,159-174,216,286-290,306-307
+  s_380772e2a7881d::t_4e75aca4e9f34c 308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "feca5c5cf458a7064a62d38470f67bd5fcd4eb99",
+  "prompts": {},
+  "sessions": {
+    "s_380772e2a7881d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1bb3107d-ebdd-45c9-8a08-96a1c4c392b7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "anurag sharma <anurag1.sharma@1mg.com>"
+    }
+  }
+}
